@@ -285,12 +285,8 @@ PanelWindow {
                 id: updateCenterIndicator
                 objectName: "updateCenterIndicator"
                 flat: true
-                // Optical alignment with the neighbouring pill contents.
-                Layout.topMargin: Theme.scaledSize(2)
-                Layout.bottomMargin: -Theme.scaledSize(2)
                 visible: root.updateCenterModel.shouldShow()
-                leadingIcon: "../assets/update-center/dwm-update-center.svg"
-                leadingIconSize: Theme.scaledSize(11)
+                leadingLabel: "󰚰"
                 label: root.updateCenterModel.totalUpdates > 0
                     ? root.updateCenterModel.totalUpdates.toString() : ""
                 labelSpacing: 4

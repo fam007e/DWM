@@ -489,15 +489,6 @@ if command -v gsettings &>/dev/null; then
     fi
 fi
 
-# ── Theme-tinted quickshell assets (e.g. update-center icon) ──────────────────
-# Template SVGs with @ACCENT@ placeholders are re-rendered with the active
-# palette accent so shell icons follow the wallpaper-derived theme.
-QS_TINT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/assets/update-center"
-QS_TINT_TEMPLATE="$QS_TINT_DIR/dwm-update-center-template.svg"
-if [[ -f "$QS_TINT_TEMPLATE" ]]; then
-    sed "s/@ACCENT@/$TERM_CURSOR/g" "$QS_TINT_TEMPLATE" > "$QS_TINT_DIR/dwm-update-center.svg"
-fi
-
 # ── Shared GTK setting reads (icon + cursor + font rasterization) ──────────────
 GTK3_INI="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini"
 ini_setting() {
