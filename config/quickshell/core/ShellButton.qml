@@ -79,7 +79,10 @@ Rectangle {
             visible: root.leadingIcon.toString().length === 0 && root.leadingLabel.length > 0
             text: root.leadingLabel
             color: buttonLabel.color
-            font: buttonLabel.font
+            // QML forbids mixing a `font:` group assignment with
+            // `font.pixelSize:` overrides, so mirror the label font by parts.
+            font.family: buttonLabel.font.family
+            font.bold: buttonLabel.font.bold
             font.pixelSize: root.leadingLabelPixelSize > 0
                 ? root.leadingLabelPixelSize : buttonLabel.font.pixelSize
             // Plain Row top-aligns children; center a larger glyph against
