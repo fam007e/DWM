@@ -486,10 +486,12 @@ def trusted_native_command(path):
 def execute_arch(operation, action):
     sudo = trusted_native_command("/usr/bin/sudo")
     pacman = trusted_native_command("/usr/bin/pacman")
-    print_step("Starting Arch Linux system update (sudo pacman -Syu)...")
+    # The Update Center previews every pending package before launch and the
+    # desktop updater already runs --noconfirm, so skip pacman's [Y/n] prompt.
+    print_step("Starting Arch Linux system update (sudo pacman -Syu --noconfirm)...")
     CENTER["update_operation"](operation, phase="arch-executing", provider_phase="arch-pacman",
                                detail="Pacman owns the terminal")
-    status = subprocess.call([sudo, "--", pacman, "-Syu"], cwd="/")
+    status = subprocess.call([sudo, "--", pacman, "-Syu", "--noconfirm"], cwd="/")
     if status < 0:
         return result("unknown", "interrupted", "System update was interrupted.", "unknown")
     if status:
