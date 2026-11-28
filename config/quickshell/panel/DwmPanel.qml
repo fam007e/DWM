@@ -183,7 +183,6 @@ PanelWindow {
 
                         Layout.preferredWidth: Math.min(activeTitle.implicitWidth + Theme.pillHorizontalPadding * 2, maxAvailableWidth)
                         Layout.preferredHeight: Theme.pillHeight
-                        outlined: true
                         hovered: activeTitleMouse.containsMouse
 
                         UiText {
@@ -210,7 +209,6 @@ PanelWindow {
             PanelPill {
                 Layout.preferredWidth: clockLabel.implicitWidth + Theme.pillHorizontalPadding * 2
                 Layout.preferredHeight: Theme.pillHeight
-                outlined: true
                 hovered: clockMouse.containsMouse
                 active: root.clock.calendarVisible
 
@@ -244,7 +242,6 @@ PanelWindow {
             PanelPill {
                 Layout.preferredWidth: weatherRow.implicitWidth + Theme.pillHorizontalPadding * 2
                 Layout.preferredHeight: Theme.pillHeight
-                outlined: true
                 hovered: weatherMouse.containsMouse
                 active: root.weatherModel.visible
 
@@ -256,7 +253,7 @@ PanelWindow {
                     IconText {
                         text: root.weatherModel.icon
                         color: Theme.accent
-                        font.pixelSize: Theme.scaledFontSize(14, 8)
+                        font.pixelSize: Theme.scaledFontSize(17, 10)
                     }
 
                     UiText {
@@ -287,9 +284,13 @@ PanelWindow {
             ShellButton {
                 id: updateCenterIndicator
                 objectName: "updateCenterIndicator"
+                flat: true
+                // Optical alignment with the neighbouring pill contents.
+                Layout.topMargin: Theme.scaledSize(2)
+                Layout.bottomMargin: -Theme.scaledSize(2)
                 visible: root.updateCenterModel.shouldShow()
-                leadingIcon: "../assets/update-center/dwm-update-center.png"
-                leadingIconSize: Theme.scaledSize(14)
+                leadingIcon: "../assets/update-center/dwm-update-center.svg"
+                leadingIconSize: Theme.scaledSize(11)
                 label: root.updateCenterModel.totalUpdates > 0
                     ? root.updateCenterModel.totalUpdates.toString() : ""
                 labelSpacing: 4

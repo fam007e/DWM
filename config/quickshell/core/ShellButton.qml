@@ -12,12 +12,16 @@ Rectangle {
     property string accessibleDescription: ""
     property bool danger: false
     property bool primary: false
+    property bool flat: false
     property bool compact: true
     property bool hovered: buttonMouse.containsMouse
 
     signal activated
 
-    implicitWidth: buttonContent.implicitWidth + (Theme.controlPaddingX * 2)
+    // Flat buttons sit bare on surfaces (e.g. the bar), so keep only a slim
+    // padding instead of the boxed control padding.
+    implicitWidth: buttonContent.implicitWidth
+        + (root.flat ? Theme.scaledSize(4) : Theme.controlPaddingX * 2)
     implicitHeight: Theme.controlHeight
     activeFocusOnTab: root.enabled
     Accessible.role: Accessible.Button
@@ -27,12 +31,14 @@ Rectangle {
     color: !root.enabled ? Theme.controlDisabledFill
         : root.danger ? (root.hovered ? Theme.controlHoverFill : Theme.controlNormalFill)
         : root.primary ? (root.hovered ? Theme.accentSecondary : Theme.accent)
-        : root.hovered ? Theme.controlHoverFill : Theme.controlNormalFill
+        : root.hovered ? Theme.controlHoverFill
+        : root.flat ? Theme.transparent : Theme.controlNormalFill
     border.color: root.activeFocus ? (root.primary ? Theme.textStrong : Theme.controlFocusBorder)
         : !root.enabled ? Theme.controlDisabledBorder
         : root.danger ? Theme.danger
         : root.primary ? Theme.accent
-        : root.hovered ? Theme.controlHoverBorder : Theme.controlNormalBorder
+        : root.hovered ? Theme.controlHoverBorder
+        : root.flat ? Theme.transparent : Theme.controlNormalBorder
     border.width: root.activeFocus ? Theme.controlFocusBorderWidth : Theme.controlBorderWidth
     radius: Theme.controlRadius
 
@@ -57,6 +63,9 @@ Rectangle {
 
         Image {
             visible: root.leadingIcon.toString().length > 0
+            // Plain Row top-aligns children; center the icon against the
+            // label's bounding box so it matches RowLayout-based widgets.
+            anchors.verticalCenter: parent.verticalCenter
             width: visible ? root.leadingIconSize : 0
             height: visible ? root.leadingIconSize : 0
             source: root.leadingIcon
