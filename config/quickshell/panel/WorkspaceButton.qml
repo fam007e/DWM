@@ -26,7 +26,7 @@ Rectangle {
         color: root.selected ? Theme.controlSelectedText
             : workspaceMouse.containsMouse ? Theme.controlHoverText : Theme.text
         font.bold: root.selected
-        font.pixelSize: Theme.scaledFontSize(14, 8)
+        font.pixelSize: Theme.barIconFontSize
     }
 
     MouseArea {

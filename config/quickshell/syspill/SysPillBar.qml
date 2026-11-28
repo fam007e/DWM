@@ -31,7 +31,7 @@ PanelPill {
                 : root.sysPillModel.mode === "both" ? "\uf0e4"
                 : "\uefc5"
             color: Theme.textStrong
-            font.pixelSize: Theme.scaledFontSize(14 * 1.73, 8)
+            font.pixelSize: Theme.barIconFontSize
         }
 
         // Animated progress bar area

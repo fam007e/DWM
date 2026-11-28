@@ -8,6 +8,8 @@ Rectangle {
     property url leadingIcon: ""
     property real leadingIconSize: Theme.fontBodySmallSize
     property string leadingLabel: ""
+    // Optional larger glyph size for leadingLabel (e.g. bar icon pills).
+    property real leadingLabelPixelSize: 0
     property real labelSpacing: Theme.spacingLg
     property string accessibleDescription: ""
     property bool danger: false
@@ -78,6 +80,11 @@ Rectangle {
             text: root.leadingLabel
             color: buttonLabel.color
             font: buttonLabel.font
+            font.pixelSize: root.leadingLabelPixelSize > 0
+                ? root.leadingLabelPixelSize : buttonLabel.font.pixelSize
+            // Plain Row top-aligns children; center a larger glyph against
+            // the label's bounding box so it matches RowLayout-based widgets.
+            anchors.verticalCenter: parent.verticalCenter
         }
 
         Text {

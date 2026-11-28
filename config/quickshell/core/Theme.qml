@@ -176,6 +176,9 @@ Singleton {
     readonly property int fontTitleSize: scaledFontSize(18, 14)
     readonly property int largeSurfaceTitleSize: scaledFontSize(24, 18)
     readonly property int panelIconFontSize: scaledFontSize(14, 8)
+    // Uniform glyph size for every icon on the status bar (wifi, weather,
+    // tags, volume, mic, brightness, battery, power, syspill, update pill).
+    readonly property int barIconFontSize: scaledFontSize(16, 10)
 
     readonly property int controlHeight: scaledSize(30)
     readonly property int controlRowHeight: scaledSize(32)

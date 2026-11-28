@@ -253,7 +253,7 @@ PanelWindow {
                     IconText {
                         text: root.weatherModel.icon
                         color: Theme.accent
-                        font.pixelSize: Theme.scaledFontSize(17, 10)
+                        font.pixelSize: Theme.barIconFontSize
                     }
 
                     UiText {
@@ -287,6 +287,7 @@ PanelWindow {
                 flat: true
                 visible: root.updateCenterModel.shouldShow()
                 leadingLabel: "󰚰"
+                leadingLabelPixelSize: Theme.barIconFontSize
                 label: root.updateCenterModel.totalUpdates > 0
                     ? root.updateCenterModel.totalUpdates.toString() : ""
                 labelSpacing: 4
@@ -356,7 +357,7 @@ PanelWindow {
                                 color: root.networkModel.statusText.indexOf("offline") >= 0
                                     || root.networkModel.statusText.indexOf("unavailable") >= 0
                                     ? Theme.menuMutedText : Theme.accent
-                                font.pixelSize: Theme.scaledFontSize(14 * 1.85, 8)
+                                font.pixelSize: Theme.barIconFontSize
                             }
                         }
 
@@ -393,7 +394,7 @@ PanelWindow {
                                 text: root.bluetoothModel.icon
                                 color: !root.bluetoothModel.powered ? Theme.menuMutedText
                                     : (root.bluetoothModel.connected ? Theme.accent : Theme.textStrong)
-                                font.pixelSize: Theme.scaledFontSize(14 * 1.13, 8)
+                                font.pixelSize: Theme.barIconFontSize
                             }
                         }
 
@@ -431,7 +432,7 @@ PanelWindow {
                             IconText {
                                 text: root.controlsModel.volumeMuted ? "󰝟" : "󰕾"
                                 color: root.controlsModel.volumeMuted ? Theme.menuMutedText : Theme.textStrong
-                                font.pixelSize: Theme.scaledFontSize(14 * 1.5, 8)
+                                font.pixelSize: Theme.barIconFontSize
                             }
 
                             UiText {
@@ -482,8 +483,7 @@ PanelWindow {
                             IconText {
                                 text: root.controlsModel.micText === "MIC muted" ? "\uefc6" : "\ued03"
                                 color: root.controlsModel.micText === "MIC muted" ? Theme.menuMutedText : Theme.textStrong
-                                font.pixelSize: Theme.scaledFontSize(
-                                    root.controlsModel.micText === "MIC muted" ? 14 * 1.5 : 14 * 1.15, 8)
+                                font.pixelSize: Theme.barIconFontSize
                             }
                         }
 
@@ -518,7 +518,7 @@ PanelWindow {
                             IconText {
                                 text: "\udb81\udda8"
                                 color: Theme.textStrong
-                                font.pixelSize: Theme.scaledFontSize(14 * 1.5, 8)
+                                font.pixelSize: Theme.barIconFontSize
                             }
 
                             UiText {
@@ -559,7 +559,7 @@ PanelWindow {
                             IconText {
                                 text: root.batteryIcon(root.powerModel.batteryPercent, root.powerModel.batteryStatus)
                                 color: root.batteryColor(root.powerModel.batteryPercent, root.powerModel.batteryStatus)
-                                font.pixelSize: Theme.scaledFontSize(14 * 1.1, 8)
+                                font.pixelSize: Theme.barIconFontSize
                             }
 
                             UiText {
@@ -587,7 +587,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: "󰐥"
                             color: Theme.textStrong
-                            font.pixelSize: Theme.scaledFontSize(14 * 1.08, 8)
+                            font.pixelSize: Theme.barIconFontSize
                         }
 
                         MouseArea {
