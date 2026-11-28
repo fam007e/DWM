@@ -82,7 +82,7 @@ Scope {
     property bool wallpaperStatusParsed: false
     property bool wallpaperStatusPending: false
     property string fontState: "idle"
-    property string fontFamily: "MesloLGS Nerd Font Mono"
+    property string fontFamily: "IosevkaTerm Nerd Font"
     property real fontScale: 1.0
     property string fontDetail: "Managed shell font state has not been loaded"
     property string fontProviderState: "idle"
@@ -1060,7 +1060,7 @@ Scope {
         root.fontDetail = detail;
         root.fontMutationReady = false;
         // Keep the last valid family and scale through a transient helper
-        // failure. On first launch Theme already holds the safe Meslo/100%
+        // failure. On first launch Theme already holds the safe IosevkaTerm/100%
         // defaults, so repainting is neither necessary nor desirable.
         if (!fontStatusRetryTimer.running && root.fontStatusRetryAttempts < 3) {
             root.fontStatusRetryAttempts++;

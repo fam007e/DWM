@@ -244,7 +244,7 @@ run_health_check() {
     fi
 
     # ── Fonts ────────────────────────────────────────────
-    _font "MesloLGS Nerd"
+    _font "IosevkaTerm Nerd"
     _font "Noto Color Emoji"
 
     # ── Running Services ─────────────────────────────────

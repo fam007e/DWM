@@ -25,7 +25,7 @@ Item {
     property color  warnColor: "#bf616a"     // Nord red
     property color  trackColor: "#3b4252"    // Nord border
     property color  textColor: "#eceff4"     // Nord light text
-    property string fontFamily: "MesloLGS Nerd Font Mono"
+    property string fontFamily: "IosevkaTerm Nerd Font"
     property int    fontPixelSize: 12
     property var    monitorCmd: ["alacritty", "-e", "btop"]
     // ------------------------------------------

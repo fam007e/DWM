@@ -46,7 +46,7 @@ install_packages base-devel libx11 libxft libxinerama imlib2 libxcb xcb-util fre
     feh flameshot dex mate-polkit alsa-utils git unzip xclip zenity \
     xorg-xprop thunar gvfs tumbler thunar-archive-plugin nwg-look xdg-user-dirs \
     xdg-desktop-portal-gtk pipewire pavucontrol gnome-keyring networkmanager network-manager-applet \
-    libnotify rsync python jq bc curl playerctl blueman ttf-meslo-nerd noto-fonts-emoji \
+    libnotify rsync python jq bc curl playerctl blueman ttf-iosevkaterm-nerd noto-fonts-emoji \
     quickshell wmctrl xdotool brightnessctl libqalculate packagekit python-gobject khal \
     meson ninja uthash libev libconfig pcre2 pixman xorgproto xcb-util-renderutil xcb-util-image mesa \
     libepoxy cmake asciidoctor
@@ -90,11 +90,11 @@ seed_dir "$REPO_DIR/config/rofi"      "$HOME/.config/rofi"
 seed_dir "$REPO_DIR/config/alacritty" "$HOME/.config/alacritty"
 seed_dir "$REPO_DIR/config/ghostty"   "$HOME/.config/ghostty"
 
-# Patched MesloLGS Nerd Font (with custom LibreWolf glyph)
-if [ -f "$REPO_DIR/config/MesloLGSNerdFontMono-Regular.ttf" ]; then
-    info "Installing patched MesloLGS Nerd Font..."
+# Patched IosevkaTerm Nerd Font DWM icon font (with custom LibreWolf glyph)
+if [ -f "$REPO_DIR/config/IosevkaTermNerdFontDWM-Regular.ttf" ]; then
+    info "Installing patched IosevkaTerm Nerd Font DWM..."
     mkdir -p "$HOME/.local/share/fonts"
-    cp "$REPO_DIR/config/MesloLGSNerdFontMono-"*.ttf "$HOME/.local/share/fonts/"
+    cp "$REPO_DIR/config/IosevkaTermNerdFontDWM-"*.ttf "$HOME/.local/share/fonts/"
     if command -v fc-cache &>/dev/null; then
         fc-cache -f "$HOME/.local/share/fonts" >/dev/null 2>&1 || true
     fi

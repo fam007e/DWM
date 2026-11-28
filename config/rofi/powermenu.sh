@@ -53,7 +53,7 @@ confirmations=(reboot shutdown logout)
 dryrun=false
 showsymbols=true
 showtext=true
-symbols_font="MesloLGS Nerd Font Mono"
+symbols_font="IosevkaTerm Nerd Font DWM" # DWM icon family carries the LibreWolf brand glyph
 
 function check_valid {
     option="$1"

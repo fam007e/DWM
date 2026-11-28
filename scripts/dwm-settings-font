@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-default_family='MesloLGS Nerd Font Mono'
+default_family='IosevkaTerm Nerd Font'
 default_scale='1.00'
 protocol_header=$'appearance-font-protocol\t1\t0'
 action_header=$'appearance-font-action-protocol\t1\t0'
@@ -171,9 +171,9 @@ read_boot_id() {
 	printf '%s\n' "$boot_id"
 }
 
-meslo_alias() {
+iosevka_alias() {
 	case $1 in
-	'MesloLGS Nerd Font Mono' | 'MesloLGS Nerd Font' | 'MesloLGS NF') return 0 ;;
+	'IosevkaTerm Nerd Font' | 'IosevkaTerm NF') return 0 ;;
 	*) return 1 ;;
 	esac
 }
@@ -185,7 +185,7 @@ font_installed() {
 	resolved=$(timeout 3 fc-match --format '%{family[0]}\n' \
 		"$requested:charset=20-7e" 2>/dev/null) || return 1
 	[[ $resolved == "$requested" ]] && return 0
-	meslo_alias "$requested" && meslo_alias "$resolved"
+	iosevka_alias "$requested" && iosevka_alias "$resolved"
 }
 
 default_font_available() {
@@ -194,7 +194,7 @@ default_font_available() {
 	command -v timeout >/dev/null 2>&1 || return 1
 	resolved=$(timeout 3 fc-match --format '%{family[0]}\n' \
 		"$default_family:charset=20-7e" 2>/dev/null) || return 1
-	meslo_alias "$resolved"
+	iosevka_alias "$resolved"
 }
 
 read_config() {

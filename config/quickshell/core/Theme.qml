@@ -126,7 +126,7 @@ Singleton {
         root.dangerSurface = colors["danger-surface"];
     }
 
-    property string fontFamily: "MesloLGS Nerd Font Mono"
+    property string fontFamily: "IosevkaTerm Nerd Font"
     property real requestedFontScale: 1.0
     property bool desktopTypography: false
     // Qt already scales X11 windows using Xft/DPI. Apply only the remainder
@@ -135,10 +135,10 @@ Singleton {
         ? Math.max(0.1, Quickshell.screens[0].devicePixelRatio) : 1.0
     readonly property real fontScale: requestedFontScale
         / (desktopTypography ? nativeScale : 1.0)
-    readonly property string iconFontFamily: "MesloLGS Nerd Font Mono DWM"
+    readonly property string iconFontFamily: "IosevkaTerm Nerd Font DWM"
 
     function applyFontPreferences(family, scale) {
-        root.fontFamily = family.length > 0 ? family : "MesloLGS Nerd Font Mono";
+        root.fontFamily = family.length > 0 ? family : "IosevkaTerm Nerd Font";
         root.requestedFontScale = Math.max(0.75, Math.min(2.0, scale));
     }
 

@@ -115,7 +115,8 @@ echo ""
 
 # ── Fonts ───────────────────────────────────────────────
 echo "Fonts:"
-check_font "MesloLGS Nerd Font"
+check_font "IosevkaTerm Nerd Font"
+check_font "IosevkaTerm Nerd Font DWM"
 check_font "Noto Color Emoji"
 echo ""
 
