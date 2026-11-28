@@ -433,6 +433,9 @@ PanelWindow {
                                 text: root.controlsModel.volumeMuted ? "󰝟" : "󰕾"
                                 color: root.controlsModel.volumeMuted ? Theme.menuMutedText : Theme.textStrong
                                 font.pixelSize: Theme.barIconFontSize
+                                // Speaker glyphs overflow their advance ~4px
+                                // right; keep the ink clear of the percentage.
+                                Layout.rightMargin: Theme.scaledSize(5)
                             }
 
                             UiText {
@@ -484,6 +487,12 @@ PanelWindow {
                                 text: root.controlsModel.micText === "MIC muted" ? "\uefc6" : "\ued03"
                                 color: root.controlsModel.micText === "MIC muted" ? Theme.menuMutedText : Theme.textStrong
                                 font.pixelSize: Theme.barIconFontSize
+                                // The muted mic glyph overflows its advance by
+                                // ~8px, hugging the pill's right edge and
+                                // leaving the left padding looking empty; pull
+                                // it left to balance the ink in the pill.
+                                Layout.leftMargin: root.controlsModel.micText === "MIC muted"
+                                    ? -Theme.scaledSize(4) : 0
                             }
                         }
 
