@@ -16,7 +16,7 @@ static const int topbar                       = 1;   /* 0 means bottom bar */
 
 
 /* tagging */
-static const char *tags[] = { "", "󸀀 ", "", "", "󰕼", "", "", "", "" };
+static const char *tags[] = { " ", "󱫱", " ", " ", " ", " ", " ", "", " " };
 
 
 /* layout(s) */

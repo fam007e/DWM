@@ -8,7 +8,7 @@ Scope {
     property int currentWorkspace: 0
     property int focusedMonitorIndex: -1
     property var monitorWorkspaceRows: []
-    property var workspaceNames: ["", "󸀀 ", "", "", "󰕼", "", "", "", ""]
+    property var workspaceNames: [" ", "󱫱", " ", " ", " ", " ", " ", "", " "]
     property var occupiedWorkspaces: []
     property var fullscreenMonitorIndexes: []
     property var runningApps: []
