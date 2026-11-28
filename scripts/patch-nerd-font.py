@@ -99,7 +99,13 @@ def inject_glyph(font, path_data, upm):
     scale = height / ICON_SIZE
     top = REF_YMAX * upm / REF_UPM
     advance = round(REF_ADVANCE * upm / REF_UPM)
-    transform = Transform(scale, 0, 0, -scale, 0, top)  # y-down SVG -> y-up font
+    # Center the ink on the advance: mdi brand glyphs sit left-aligned with
+    # right overflow, which renders as a visible right shift wherever the
+    # glyph is positioned by its advance (pills, terminal cells). The old
+    # Meslo LibreWolf build had the same defect.
+    ink_width = ICON_SIZE * scale
+    left = round((advance - ink_width) / 2)
+    transform = Transform(scale, 0, 0, -scale, left, top)  # y-down SVG -> y-up font
 
     # SVG paths are cubic Béziers; TrueType glyf is quadratic-only.
     quad_pen = TTGlyphPen(None)
@@ -111,9 +117,8 @@ def inject_glyph(font, path_data, upm):
     parse_path(path_data, TransformPen(bounds, transform))
     if bounds.bounds is None:
         raise SystemExit("SVG produced an empty glyph")
-    left = round(bounds.bounds[0])
-    if abs(left) > 2:  # brand icons are left-aligned at x=0
-        raise SystemExit(f"glyph is not left-aligned: xMin={left}")
+    if abs((bounds.bounds[0] + bounds.bounds[2]) / 2 - advance / 2) > 2:
+        raise SystemExit(f"glyph ink is not centered on the advance: {bounds.bounds}")
 
     glyf = font["glyf"]
     order = font.getGlyphOrder()
@@ -151,7 +156,9 @@ def verify(out_path):
     glyph_name = set(mapped.values()).pop()
     glyph = font["glyf"][glyph_name]
     hmtx = font["hmtx"][glyph_name]
-    assert hmtx[0] == 500 and hmtx[1] == 0, hmtx
+    assert hmtx[0] == 500, hmtx
+    ink_center = (glyph.xMin + glyph.xMax) / 2
+    assert abs(ink_center - hmtx[0] / 2) <= 2, (glyph.xMin, glyph.xMax, hmtx)
     font.close()
     return families, glyph_name
 
