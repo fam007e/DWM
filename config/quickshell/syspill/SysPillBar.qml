@@ -32,6 +32,9 @@ PanelPill {
                 : "\uefc5"
             color: Theme.textStrong
             font.pixelSize: Theme.barIconFontSize
+            // These glyphs draw up to ~8px past their advance (fa-memory is
+            // the widest); without a margin the ink runs over the bar.
+            Layout.rightMargin: Theme.scaledSize(8)
         }
 
         // Animated progress bar area
