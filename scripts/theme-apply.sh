@@ -596,6 +596,19 @@ qt_ini_set() {
     fi
 }
 
+qt_font_set_if_empty() {
+    local file="$1" key="$2" value="$3"
+    if grep -qE "^${key}=\"?," "$file"; then
+        sed -i "s|^${key}=.*|${key}=\"${value}\"|" "$file"
+    elif ! grep -q "^${key}=" "$file"; then
+        if grep -q '^\[Fonts\]' "$file"; then
+            sed -i "/^\[Fonts\]/a ${key}=\"${value}\"" "$file"
+        else
+            printf '\n[Fonts]\n%s="%s"\n' "$key" "$value" >> "$file"
+        fi
+    fi
+}
+
 for QT_TOOL in qt6ct qt5ct; do
     command -v "$QT_TOOL" &>/dev/null || continue
     QT_COLORS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/$QT_TOOL/colors"
@@ -619,6 +632,13 @@ EOF
     if [[ -f "$QT_CT_CONF" ]]; then
         qt_ini_set "$QT_CT_CONF" "custom_palette" "true"
         qt_ini_set "$QT_CT_CONF" "color_scheme_path" "$QT_DYNAMIC_SCHEME"
+        if [[ "$QT_TOOL" == "qt6ct" ]]; then
+            qt_font_set_if_empty "$QT_CT_CONF" "general" "IosevkaTerm Nerd Font Propo,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+            qt_font_set_if_empty "$QT_CT_CONF" "fixed" "IosevkaTerm Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+        else
+            qt_font_set_if_empty "$QT_CT_CONF" "general" "IosevkaTerm Nerd Font Propo,11,-1,5,50,0,0,0,0,0"
+            qt_font_set_if_empty "$QT_CT_CONF" "fixed" "IosevkaTerm Nerd Font,11,-1,5,50,0,0,0,0,0"
+        fi
     fi
 done
 
