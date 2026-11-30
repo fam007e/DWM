@@ -528,6 +528,9 @@ PanelWindow {
                                 text: "\udb81\udda8"
                                 color: Theme.textStrong
                                 font.pixelSize: Theme.barIconFontSize
+                                // Sun glyph overflows its advance ~7px right;
+                                // keep the ink clear of the percentage.
+                                Layout.rightMargin: Theme.scaledSize(7)
                             }
 
                             UiText {
