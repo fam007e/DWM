@@ -162,7 +162,11 @@ ClickAwayPopup {
                         IconText {
                             text: "\uefc5"
                             color: root.levelColor(root.sysPillModel.memPercent, false)
-                            font.pixelSize: Theme.scaledFontSize(14 * 1.85, 8)
+                            font.pixelSize: Theme.scaledFontSize(14 * 1.25, 8)
+                            // fa-memory draws its full pixelSize past its
+                            // half-width advance; balance it left and clear the title.
+                            Layout.leftMargin: -Theme.scaledSize(2)
+                            Layout.rightMargin: Theme.scaledSize(3)
                         }
 
                         UiText {
