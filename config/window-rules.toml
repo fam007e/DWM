@@ -33,6 +33,7 @@ rules = [
 
   # ── floating ─────────────────────────────────────────────────────────────
   { title="dwm launcher",             isfloating=1, noswallow=1 },
+  { title="dwm web search",           isfloating=1, noswallow=1 },
   { title="dwm menu",                 isfloating=1, noswallow=1 },
   { title="dwm network password",     isfloating=1, noswallow=1 },
   { title="dwm control center utility", isfloating=1, noswallow=1 },

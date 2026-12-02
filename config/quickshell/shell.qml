@@ -30,6 +30,7 @@ ShellRoot {
 
     property var selectedPanelWindow: null
     property real updateCenterAnchorX: 0
+    property bool recordingActive: false
     readonly property var defaultPanelWindow: panelVariants.instances.length > 0
         ? panelVariants.instances[0] : null
     readonly property var activePanelWindow: selectedPanelWindow && selectedPanelWindow.screen
@@ -133,6 +134,17 @@ ShellRoot {
     ClockModel {
         id: clock
         timezoneState: systemManagementModel.nativeStates.timezone || null
+    }
+
+    WebSearchModel {
+        id: webSearchModel
+
+        onVisibleChanged: {
+            if (visible) {
+                launcherModel.close();
+                commandMenuModel.close();
+            }
+        }
     }
 
     LauncherModel {
@@ -356,6 +368,22 @@ ShellRoot {
                 root.selectPanelPopup(root.activePanelWindow, "calendar");
                 clock.toggleCalendar();
             }
+        }
+    }
+
+    IpcHandler {
+        target: "websearch"
+
+        function open(): void {
+            webSearchModel.open(root.activePanelScreen);
+        }
+
+        function close(): void {
+            webSearchModel.close();
+        }
+
+        function toggle(): void {
+            webSearchModel.toggle(root.activePanelScreen);
         }
     }
 
@@ -666,6 +694,22 @@ ShellRoot {
 
         function toggleDoNotDisturb(): void {
             notificationModel.toggleDoNotDisturb();
+        }
+    }
+
+    IpcHandler {
+        target: "recorder"
+
+        function setRecording(active: bool): void {
+            root.recordingActive = active;
+        }
+
+        function stop(): void {
+            Quickshell.execDetached([
+                "sh",
+                "-c",
+                "\"$HOME/.local/share/dwm/scripts/dwm-record\" stop"
+            ]);
         }
     }
 
@@ -1343,6 +1387,10 @@ ShellRoot {
         launcherModel: launcherModel
     }
 
+    WebSearchWindow {
+        webSearchModel: webSearchModel
+    }
+
     CommandMenuWindow {
         commandMenuModel: commandMenuModel
     }
@@ -1373,6 +1421,7 @@ ShellRoot {
             updateCenterModel: updateCenterModel
             weatherModel: weatherModel
             sysPillModel: sysPillModel
+            recordingActive: root.recordingActive
             primaryPanel: modelData === Quickshell.screens[0]
             onPopupRequested: (panel, popupId) => root.requestPanelPopup(panel, popupId)
         }

@@ -1,0 +1,300 @@
+#!/bin/bash
+# ─────────────────────────────────────────────────────────
+# dwm-record — ffmpeg screen recorder for dwm showcases
+# Tailored for r/unixporn MP4 captures + Quickshell integration.
+#
+# Usage:
+#   dwm-record [full|region|showcase|stop|status] [options]
+#
+# Modes:
+#   full       Record primary monitor (default; toggles off if recording)
+#   region     Select area/window with slop (toggles off if recording)
+#   showcase   Full screen + 3s countdown + Quickshell DND during capture
+#   stop       Stop active recording cleanly
+#   status     Print "REC" if recording (for status bars)
+#
+# Options:
+#   -a, --audio       Capture desktop audio (PulseAudio/PipeWire monitor)
+#   -d, --delay SEC   Countdown in seconds before recording starts (default: 0)
+#   -f, --fps FPS     Framerate (default: 60)
+#   -c, --crf CRF     x264 quality 0-51, lower is sharper (default: 16)
+#       --dnd         Enable Quickshell Do Not Disturb while recording
+#   -h, --help        Show this help
+# ─────────────────────────────────────────────────────────
+
+set -u
+
+PID_FILE="${XDG_RUNTIME_DIR:-/tmp}/dwm-record.pid"
+OUT_PATH_FILE="${XDG_RUNTIME_DIR:-/tmp}/dwm-record.out"
+DND_STATE_FILE="${XDG_RUNTIME_DIR:-/tmp}/dwm-record.dnd"
+QS_SHELL="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml"
+
+VIDEO_DIR=""
+if command -v xdg-user-dir &>/dev/null; then
+    VIDEO_DIR="$(xdg-user-dir VIDEOS 2>/dev/null)/Recordings"
+fi
+VIDEO_DIR="${VIDEO_DIR:-$HOME/Videos/Recordings}"
+
+ACTION="full"
+WITH_AUDIO=0
+DELAY=0
+FPS=60
+CRF=16
+USE_DND=0
+
+qs_ipc() {
+    if command -v quickshell &>/dev/null && [[ -f "$QS_SHELL" ]]; then
+        quickshell ipc --path "$QS_SHELL" "$@" >/dev/null 2>&1 || true
+    fi
+}
+
+notify() {
+    local summary="$1"
+    local body="${2:-}"
+    if command -v notify-send &>/dev/null; then
+        notify-send -a "dwm-record" "$summary" "$body"
+    fi
+}
+
+usage() {
+    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+is_recording() {
+    if [[ -f "$PID_FILE" ]]; then
+        local pid
+        pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+        if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+            return 0
+        fi
+        rm -f "$PID_FILE" "$OUT_PATH_FILE" "$DND_STATE_FILE"
+    fi
+    return 1
+}
+
+stop_recording() {
+    if ! is_recording; then
+        qs_ipc call recorder setRecording false
+        echo "Not recording."
+        return 1
+    fi
+
+    local pid out_file restore_dnd
+    pid="$(cat "$PID_FILE")"
+    out_file="$(cat "$OUT_PATH_FILE" 2>/dev/null || true)"
+    restore_dnd="$(cat "$DND_STATE_FILE" 2>/dev/null || echo 0)"
+
+    # SIGINT lets ffmpeg finalize the MP4 moov atom cleanly
+    kill -INT "$pid" 2>/dev/null || true
+
+    local i=0
+    while kill -0 "$pid" 2>/dev/null && (( i < 50 )); do
+        sleep 0.1
+        ((i++))
+    done
+
+    if kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null || true
+    fi
+
+    rm -f "$PID_FILE" "$OUT_PATH_FILE" "$DND_STATE_FILE"
+    qs_ipc call recorder setRecording false
+
+    if [[ "$restore_dnd" == "1" ]]; then
+        qs_ipc call notifications setDoNotDisturb false
+    fi
+
+    if [[ -n "$out_file" && -f "$out_file" ]]; then
+        local size
+        size="$(du -h "$out_file" | cut -f1)"
+        notify "Recording saved ($size)" "$out_file"
+        echo "Saved: $out_file ($size)"
+    else
+        notify "Recording stopped"
+        echo "Recording stopped."
+    fi
+}
+
+get_primary_geometry() {
+    if command -v xrandr &>/dev/null; then
+        local geom
+        geom="$(xrandr --query 2>/dev/null | awk '/ connected primary/{for(i=1;i<=NF;i++) if($i~/^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/){print $i; exit}}')"
+        if [[ -z "$geom" ]]; then
+            geom="$(xrandr --query 2>/dev/null | awk '/ connected/{for(i=1;i<=NF;i++) if($i~/^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/){print $i; exit}}')"
+        fi
+        if [[ -n "$geom" ]]; then
+            echo "$geom"
+            return 0
+        fi
+    fi
+    echo "1920x1080+0+0"
+}
+
+# Parse arguments
+while (( $# > 0 )); do
+    case "$1" in
+        full|region|showcase|stop|status)
+            ACTION="$1"
+            shift
+            ;;
+        -a|--audio)
+            WITH_AUDIO=1
+            shift
+            ;;
+        -d|--delay)
+            DELAY="${2:?Missing delay seconds}"
+            shift 2
+            ;;
+        -f|--fps)
+            FPS="${2:?Missing fps}"
+            shift 2
+            ;;
+        -c|--crf)
+            CRF="${2:?Missing crf}"
+            shift 2
+            ;;
+        --dnd)
+            USE_DND=1
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [[ "$ACTION" == "showcase" ]]; then
+    (( DELAY == 0 )) && DELAY=3
+    USE_DND=1
+fi
+
+case "$ACTION" in
+    status)
+        if is_recording; then
+            echo "REC"
+        fi
+        exit 0
+        ;;
+    stop)
+        stop_recording
+        exit $?
+        ;;
+esac
+
+# Toggle behavior: if already recording, stop it
+if is_recording; then
+    stop_recording
+    exit 0
+fi
+
+if ! command -v ffmpeg &>/dev/null; then
+    notify "dwm-record error" "ffmpeg is not installed."
+    echo "Error: ffmpeg is not installed." >&2
+    exit 1
+fi
+
+# Determine capture geometry (WxH+X+Y)
+GEOM=""
+if [[ "$ACTION" == "region" ]]; then
+    if ! command -v slop &>/dev/null; then
+        notify "dwm-record error" "slop is required for region selection."
+        echo "Error: slop is not installed." >&2
+        exit 1
+    fi
+    GEOM="$(slop -f '%wx%h+%x+%y' 2>/dev/null)" || exit 0
+else
+    GEOM="$(get_primary_geometry)"
+fi
+
+# Parse W, H, X, Y and force even dimensions for yuv420p compatibility
+if [[ "$GEOM" =~ ^([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+)$ ]]; then
+    W="${BASH_REMATCH[1]}"
+    H="${BASH_REMATCH[2]}"
+    X="${BASH_REMATCH[3]}"
+    Y="${BASH_REMATCH[4]}"
+    W=$(( W - (W % 2) ))
+    H=$(( H - (H % 2) ))
+else
+    echo "Error: invalid geometry '$GEOM'" >&2
+    exit 1
+fi
+
+if (( DELAY > 0 )); then
+    for (( s = DELAY; s > 0; s-- )); do
+        notify "Recording in ${s}s..." "${W}x${H} @ ${FPS}fps"
+        sleep 1
+    done
+    # Clear countdown popup before first captured frame
+    qs_ipc call notifications dismissLatest
+    sleep 0.15
+fi
+
+if (( USE_DND )); then
+    qs_ipc call notifications setDoNotDisturb true
+    echo "1" > "$DND_STATE_FILE"
+else
+    echo "0" > "$DND_STATE_FILE"
+fi
+
+mkdir -p "$VIDEO_DIR"
+OUT_FILE="$VIDEO_DIR/dwm-$(date +%Y-%m-%d_%H-%M-%S).mp4"
+DISPLAY_NUM="${DISPLAY:-:0}"
+
+FFMPEG_ARGS=(
+    -y
+    -f x11grab
+    -framerate "$FPS"
+    -video_size "${W}x${H}"
+    -i "${DISPLAY_NUM}+${X},${Y}"
+)
+
+if (( WITH_AUDIO )); then
+    AUDIO_SRC=""
+    if command -v pactl &>/dev/null; then
+        AUDIO_SRC="$(pactl get-default-sink 2>/dev/null).monitor"
+    fi
+    if [[ -n "$AUDIO_SRC" && "$AUDIO_SRC" != ".monitor" ]]; then
+        FFMPEG_ARGS+=(-f pulse -i "$AUDIO_SRC" -c:a aac -b:a 192k)
+    else
+        FFMPEG_ARGS+=(-f pulse -i default -c:a aac -b:a 192k)
+    fi
+fi
+
+FFMPEG_ARGS+=(
+    -c:v libx264
+    -preset fast
+    -crf "$CRF"
+    -pix_fmt yuv420p
+    -movflags +faststart
+    "$OUT_FILE"
+)
+
+nohup ffmpeg "${FFMPEG_ARGS[@]}" >/dev/null 2>&1 &
+FFMPEG_PID=$!
+
+# Verify ffmpeg didn't immediately exit on error
+sleep 0.3
+if ! kill -0 "$FFMPEG_PID" 2>/dev/null; then
+    if (( USE_DND )); then
+        qs_ipc call notifications setDoNotDisturb false
+    fi
+    rm -f "$DND_STATE_FILE"
+    notify "dwm-record failed" "ffmpeg exited unexpectedly."
+    echo "Error: ffmpeg exited unexpectedly." >&2
+    exit 1
+fi
+
+echo "$FFMPEG_PID" > "$PID_FILE"
+echo "$OUT_FILE" > "$OUT_PATH_FILE"
+qs_ipc call recorder setRecording true
+
+if (( ! USE_DND )); then
+    notify "Recording started" "${W}x${H} @ ${FPS}fps -> $(basename "$OUT_FILE")"
+fi
+echo "Recording started (PID $FFMPEG_PID): $OUT_FILE"

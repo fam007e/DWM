@@ -85,6 +85,7 @@ PanelWindow {
     required property var weatherModel
     required property var sysPillModel
     required property bool primaryPanel
+    property bool recordingActive: false
 
     implicitHeight: Theme.panelHeight
     color: Theme.barBackground
@@ -332,6 +333,56 @@ PanelWindow {
                     Loader {
                         active: root.primaryPanel
                         sourceComponent: TrayArea {}
+                    }
+
+                    PanelPill {
+                        id: recordingPill
+                        visible: root.recordingActive
+                        Layout.preferredWidth: recRow.implicitWidth + Theme.pillHorizontalPadding * 2
+                        Layout.preferredHeight: Theme.pillHeight
+                        outlined: true
+                        hovered: recMouse.containsMouse
+
+                        RowLayout {
+                            id: recRow
+                            anchors.centerIn: parent
+                            spacing: Theme.compactSpacing
+
+                            Rectangle {
+                                id: recDot
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: Theme.danger
+
+                                SequentialAnimation on opacity {
+                                    running: root.recordingActive
+                                    loops: Animation.Infinite
+                                    NumberAnimation { from: 1.0; to: 0.25; duration: 700; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 0.25; to: 1.0; duration: 700; easing.type: Easing.InOutSine }
+                                }
+                            }
+
+                            UiText {
+                                text: "REC"
+                                color: Theme.danger
+                                font.bold: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: recMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Quickshell.execDetached([
+                                    "sh",
+                                    "-c",
+                                    "\"$HOME/.local/share/dwm/scripts/dwm-record\" stop"
+                                ]);
+                            }
+                        }
                     }
 
                     SysPillBar {

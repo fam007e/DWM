@@ -50,10 +50,17 @@ case "$mode" in
         encoded=$(printf '%s' "$query" | sed 's/[[:space:]]\{1,\}/+/g')
         exec xdg-open "https://physics.nist.gov/cgi-bin/cuu/Results?search_for=${encoded}"
         ;;
-    ddg|*)
-        query=$(prompt_query "Web Search")
+    searx|ddg|*)
+        QS_SHELL="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml"
+        if command -v quickshell >/dev/null 2>&1 && [ -f "$QS_SHELL" ]; then
+            if quickshell ipc --path "$QS_SHELL" call websearch toggle >/dev/null 2>&1; then
+                exit 0
+            fi
+        fi
+        query=$(prompt_query "SearXNG Search")
         [ -z "$query" ] && exit 0
         query=$(printf '%s' "$query" | tr -d '\000-\037' | head -c 200)
-        exec xdg-open "https://duckduckgo.com/?q=${query}&source=desktop"
+        encoded=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote_plus(sys.argv[1]))' "$query" 2>/dev/null || printf '%s' "$query" | sed 's/[[:space:]]\{1,\}/+/g')
+        exec xdg-open "http://localhost:8888/search?q=${encoded}"
         ;;
 esac
