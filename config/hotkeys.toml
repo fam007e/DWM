@@ -7,7 +7,7 @@
 # ║  SYNTAX:                                                             ║
 # ║  exec=["bin", "arg"]  — faster, avoids shell injection.              ║
 # ║  cmd="bin | grep arg" — uses shell, needed for pipes and variables.  ║
-# ║  Note: Brightness keys use brightnessctl.                            ║
+# ║  Note: Brightness math uses GNU bc extensions (if/else).             ║
 # ╚══════════════════════════════════════════════════════════════════════╝
 
 [vars]
@@ -18,18 +18,18 @@ keys = [
   { mod="SUPER",            key="r",       desc="App launcher",            func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call launcher toggle" },
   { mod="SUPER",            key="F1",      desc="Command menu",            func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call menu toggle" },
   { mod="SUPER SHIFT",      key="r",       desc="Restart Quickshell",      func="spawn",       cmd="pkill -f 'quickshell' || true; quickshell --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" --no-duplicate &" },
-  # { mod="SUPER CTRL",     key="r",       desc="Restart Proton/Steam",    func="spawn",       cmd="protonrestart" },
+  #  { mod="SUPER CTRL",     key="r",       desc="Restart Proton/Steam",    func="spawn",       cmd="protonrestart" },
   { mod="CTRL",             key="e",       desc="Emoji picker",            func="spawn",       cmd="$HOME/.local/share/dwm/scripts/dwm-emoji-picker" },
   { mod="SUPER",            key="c",       desc="Calculator",              func="spawn",       cmd="alacritty --class dwm-calc,dwm-calc -t Calculator --config-file /dev/null -o 'window.dimensions.columns=50' -o 'window.dimensions.lines=12' -e qalc" },
   { mod="SUPER",            key="Return",  desc="Terminal",                func="spawn",       exec=["$terminal"] },
   { mod="SUPER",            key="b",       desc="LibreWolf",               func="spawn",       cmd="librewolf" },
   { mod="SUPER SHIFT",      key="b",       desc="LibreWolf Private",       func="spawn",       cmd="librewolf --private-window" },
-  # { mod="SUPER SHIFT",    key="t",       desc="Tor Browser",             func="spawn",       cmd="tor-browser" },
+  #  { mod="SUPER SHIFT",    key="t",       desc="Tor Browser",             func="spawn",       cmd="tor-browser" },
   { mod="SUPER",            key="s",       desc="Web Search (SearXNG)",    func="spawn",       cmd="$HOME/.local/share/dwm/scripts/dwm-web-search" },
   { mod="SUPER",            key="g",       desc="Chemistry Search",        func="spawn",       cmd="$HOME/.local/share/dwm/scripts/dwm-web-search chem" },
   { mod="SUPER SHIFT",      key="g",       desc="NIST Scientific Search",  func="spawn",       cmd="$HOME/.local/share/dwm/scripts/dwm-web-search nist" },
   { mod="SUPER ALT",        key="p",       desc="Power menu",              func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call power toggle" },
-  # { mod="SUPER",          key="p",       desc="Secure Passwd",           func="spawn",       cmd="/usr/bin/securepasswd_gui" },
+  #  { mod="SUPER",          key="p",       desc="Secure Passwd",           func="spawn",       cmd="/usr/bin/securepasswd_gui" },
   { mod="SUPER",            key="slash",   desc="Keybindings help",        func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call controlcenter openKeybinds" },
   { mod="SUPER SHIFT",      key="c",       desc="Control Center",          func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call controlcenter toggle" },
   { mod="SUPER SHIFT",      key="u",       desc="Update Center",           func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call updatecenter toggle" },
@@ -42,18 +42,19 @@ keys = [
   { mod="SUPER SHIFT",      key="v",       desc="Record region",           func="spawn",       cmd="$HOME/.local/share/dwm/scripts/dwm-record region" },
   { mod="ALT",              key="comma",   desc="Dismiss notification",    func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call notifications dismissLatest" },
   { mod="ALT SHIFT",        key="comma",   desc="Toggle notifications",    func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call notifications toggleDoNotDisturb" },
-  { mod="SUPER",            key="v",       desc="VLC",                     func="spawn",       cmd="vlc" },
+  { mod="SUPER",            key="v",       desc="MPV",                     func="spawn",       cmd="mpv --player-operation-mode=pseudo-gui --idle=yes" },
   { mod="SUPER ALT",        key="v",       desc="Audio & media controls",  func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call controls toggle" },
   { mod="SUPER",            key="l",       desc="Lock screen",             func="spawn",       cmd="dwm-lock" },
   { mod="SUPER",            key="e",       desc="Thunar",                  func="spawn",       cmd="thunar" },
-  # { mod="SUPER",          key="z",       desc="Zed",                     func="spawn",       cmd="~/.local/bin/zed" },
+  # { mod="SUPER",            key="z",       desc="Zed",                     func="spawn",       cmd="~/.local/bin/zed" },
   # { mod="SUPER",          key="a",       desc="Antigravity",             func="spawn",       cmd="/usr/bin/antigravity" },
+  { mod="SUPER",            key="n",       desc="Nvim scratchpad",         func="spawn",       cmd="$HOME/.local/share/dwm/scripts/dwm-nvim-scratch" },
   { mod="SUPER ALT",        key="b",       desc="Bluetooth menu",          func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call bluetooth toggle" },
   { mod="SUPER",            key="w",       desc="WiFi menu",               func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call network toggle" },
   { mod="SUPER ALT",        key="w",       desc="Weather menu",            func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call weather toggle" },
   { mod="SUPER ALT",        key="c",       desc="Calendar menu",           func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call calendar toggle" },
   { mod="SUPER CTRL",       key="w",       desc="Random wallpaper",        func="spawn",       cmd="wp=$(find ~/Pictures/Wallpapers/ -type f \\( -name '*.jpg' -o -name '*.png' -o -name '*.jpeg' -o -name '*.webp' \\) 2>/dev/null | shuf -n 1); [ -n \"$wp\" ] && feh --bg-fill \"$wp\" && python3 $HOME/.local/share/dwm/scripts/dwm-wallpaper-palette.py \"$wp\"" },
-  # { mod="SUPER SHIFT",    key="w",       desc="Looking Glass",           func="spawn",       cmd="looking-glass-client -F" },
+  #  { mod="SUPER SHIFT",    key="w",       desc="Looking Glass",           func="spawn",       cmd="looking-glass-client -F" },
 
   # ── Media Keys ─────────────────────────────────────────────────────────────
   { mod="",   key="XF86AudioMute",          desc="Mute",          func="spawn",  cmd="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || pactl set-sink-mute @DEFAULT_SINK@ toggle" },
@@ -112,8 +113,6 @@ tag_keys = [
   { key="9", tag=8 },
 ]
 
-# Mouse buttons. Only ClkClientWin and ClkRootWin are dispatchable by dwm;
-# the panel (quickshell) owns the bar and handles its own clicks.
 buttons = [
   { click="ClkClientWin",  mod="SUPER",  button=1,  func="moveorplace" },
   { click="ClkClientWin",  mod="SUPER",  button=2,  func="togglefloating" },

@@ -1,0 +1,116 @@
+#!/bin/sh
+# dwm-nvim-scratch: toggleable, centered, floating nvim scratchpad for DWM
+#
+# First call : creates <XDG Documents>/notes if needed and opens
+#              scratch-YYYY-MM-DD.md in a small floating alacritty window.
+# Later calls: hide / show that window (nvim keeps running).
+#
+# Env overrides:
+#   DWM_SCRATCH_DIR     directory for notes (default: <XDG Documents>/notes)
+#   DWM_SCRATCH_COLS    terminal columns    (default: 72)
+#   DWM_SCRATCH_LINES   terminal rows       (default: 20)
+set -u
+
+CLASS="dwm-nvim-scratch"
+COLS="${DWM_SCRATCH_COLS:-110}"
+ROWS="${DWM_SCRATCH_LINES:-26}"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/$CLASS.lock"
+
+die() {
+    command -v notify-send >/dev/null 2>&1 && notify-send -u critical "nvim scratchpad" "$1"
+    echo "$CLASS: $1" >&2
+    exit 1
+}
+
+for bin in xdotool alacritty nvim; do
+    command -v "$bin" >/dev/null 2>&1 || die "missing dependency: $bin"
+done
+
+# Serialize invocations so a fast double-press can't spawn two windows
+if command -v flock >/dev/null 2>&1; then
+    exec 9>"$LOCK"
+    flock -n 9 || exit 0
+fi
+
+find_win() { xdotool search --class "$CLASS" 2>/dev/null | head -n1; }
+
+# Center window $1 on the monitor under the pointer (dwm's cursorwarp keeps
+# the pointer on the focused monitor). Falls back to the whole X screen.
+center_win() {
+    cw=$1
+    px=$(xdotool getmouselocation --shell 2>/dev/null | sed -n 's/^X=//p')
+    py=$(xdotool getmouselocation --shell 2>/dev/null | sed -n 's/^Y=//p')
+    ww=$(xdotool getwindowgeometry --shell "$cw" 2>/dev/null | sed -n 's/^WIDTH=//p')
+    wh=$(xdotool getwindowgeometry --shell "$cw" 2>/dev/null | sed -n 's/^HEIGHT=//p')
+    [ -n "$px" ] && [ -n "$py" ] && [ -n "$ww" ] && [ -n "$wh" ] || return 0
+
+    mon=$(xrandr --query 2>/dev/null | awk -v px="$px" -v py="$py" '
+        / connected/ {
+            for (i = 1; i <= NF; i++)
+                if ($i ~ /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/) {
+                    split($i, a, /[x+]/)
+                    if (px >= a[3] && px < a[3] + a[1] && py >= a[4] && py < a[4] + a[2]) {
+                        print a[1], a[2], a[3], a[4]
+                        exit
+                    }
+                }
+        }')
+    if [ -z "$mon" ]; then
+        # shellcheck disable=SC2046
+        set -- $(xdotool getdisplaygeometry 2>/dev/null)
+        [ $# -ge 2 ] || return 0
+        mon="$1 $2 0 0"
+    fi
+    # shellcheck disable=SC2086
+    set -- $mon
+    xdotool windowmove "$cw" \
+        $(($3 + ($1 - ww) / 2)) \
+        $(($4 + ($2 - wh) / 2))
+}
+
+# ── Toggle if already running ───────────────────────────────────────────
+wid=$(find_win)
+if [ -n "$wid" ]; then
+    if xdotool search --onlyvisible --class "$CLASS" 2>/dev/null | grep -q .; then
+        xdotool windowunmap "$wid"
+    else
+        xdotool windowmap "$wid" # dwm re-manages and focuses it
+        sleep 0.1
+        center_win "$wid"
+    fi
+    exit 0
+fi
+
+# ── Resolve <XDG Documents>/notes ───────────────────────────────────────
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs"
+# shellcheck source=/dev/null
+[ -r "$cfg" ] && . "$cfg"
+docs="${XDG_DOCUMENTS_DIR:-$HOME/Documents}"
+# user-dirs sets DOCUMENTS to $HOME when the dir is "disabled"; don't litter $HOME
+case "${docs%/}" in "$HOME" | "") docs="$HOME/Documents" ;; esac
+
+NOTES_DIR="${DWM_SCRATCH_DIR:-$docs/notes}"
+mkdir -p "$NOTES_DIR" || die "cannot create $NOTES_DIR"
+FILE="$NOTES_DIR/scratch-$(date +%Y-%m-%d).md"
+
+# ── Launch (detached; lock fd closed so the terminal doesn't hold it) ───
+setsid alacritty --class "$CLASS,$CLASS" -t "nvim scratchpad" \
+    -o "window.dimensions.columns=$COLS" \
+    -o "window.dimensions.lines=$ROWS" \
+    -e nvim \
+        -c 'set undofile' \
+        -c 'autocmd TextChanged,TextChangedI,InsertLeave,FocusLost * silent! update' \
+        "$FILE" >/dev/null 2>&1 9>&- &
+
+# Wait for the window (max ~5s), let dwm manage it, then center it
+i=0
+while [ "$i" -lt 50 ] && [ -z "$(find_win)" ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+wid=$(find_win)
+if [ -n "$wid" ]; then
+    sleep 0.15
+    center_win "$wid"
+fi
+exit 0
