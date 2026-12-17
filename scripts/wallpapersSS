@@ -6,8 +6,15 @@ WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
 mkdir -p "$WALLPAPER_DIR"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dwm/wallpaper.conf"
 
 while true; do
+    # Skip automatic rotation while a wallpaper is pinned via wallpaper.conf
+    if [ -f "$CONFIG_FILE" ] && grep -q '^path=' "$CONFIG_FILE" 2>/dev/null; then
+        sleep 1800
+        continue
+    fi
+
     # Pick a random wallpaper file
     wallpaper=$(find "$WALLPAPER_DIR" -type f \( -name "*.jpg" -o -name "*.png" -o -name "*.jpeg" -o -name "*.webp" \) 2>/dev/null | shuf -n 1)
     if [ -n "$wallpaper" ]; then

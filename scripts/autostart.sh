@@ -36,7 +36,12 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # SCRIPT_DIR is ~/.local/share/dwm/scripts, so dirname gives the data root.
 export DWM_DATA_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Wallpaper rotation (every 30 mins)
+# Restore pinned wallpaper from ~/.config/dwm/wallpaper.conf (no-op if unpinned)
+if [ -x "$SCRIPT_DIR/dwm-settings-wallpaper" ]; then
+    "$SCRIPT_DIR/dwm-settings-wallpaper" session-apply >/dev/null 2>&1 || true
+fi
+
+# Wallpaper rotation (every 30 mins; skips while a wallpaper is pinned)
 "$SCRIPT_DIR/wallpapersSS" &
 
 # Compositor

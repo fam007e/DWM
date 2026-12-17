@@ -39,6 +39,7 @@ rules = [
   { title="dwm control center utility", isfloating=1, noswallow=1 },
   { title="dwm system health",          isfloating=1, fillworkarea=1, noswallow=1 },
   { title="dwm settings",               isfloating=1, fillworkarea=1, noswallow=1 },
+  { title="dwm wallpaper picker",       isfloating=1, fillworkarea=1, alwaysontop=1, noswallow=1 },
   { title="dwm notification history",   isfloating=1, noswallow=1 },
   { class="dwm-calc",                   isfloating=1, noswallow=1 },
   { class="Zenity",                     isfloating=1, noswallow=1 },

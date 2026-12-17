@@ -1,0 +1,232 @@
+#!/usr/bin/env bash
+# dwm-wallpaper-picker — angled-card wallpaper carousel for DWM.
+#
+# Ported from priard/omarchy-all-backgrounds (MIT): scans wallpapers, warms a
+# thumbnail cache, opens the Quickshell picker over IPC, waits for a selection,
+# then pins it through dwm-settings-wallpaper and refreshes the dynamic palette.
+#
+# Usage:
+#   dwm-wallpaper-picker [directory]   open the chooser (toggles when already open)
+#   dwm-wallpaper-picker --unpin       clear the pinned wallpaper and resume rotation
+
+set -u
+
+MODE="open"
+WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
+case "${1:-}" in
+    --unpin)    MODE="unpin" ;;
+    -h|--help)
+        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+    "") ;;
+    *) WALLPAPER_DIR="$1" ;;
+esac
+
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+QS_PATH="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml"
+ROWS_FILE="$RUNTIME_DIR/dwm-wallpaper-picker.rows"
+SELECTION_FILE="$RUNTIME_DIR/dwm-wallpaper-picker.selection"
+DONE_FILE="$RUNTIME_DIR/dwm-wallpaper-picker.done"
+THUMB_PAIRS=$(mktemp "$RUNTIME_DIR/dwm-wallpaper-picker.thumbs.XXXXXX") || exit 1
+THUMB_DIR="$HOME/.cache/dwm/wallpaper-picker"
+THUMB_W=768
+THUMB_H=475
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dwm/wallpaper.conf"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+THUMB_PID=""
+
+cleanup() {
+    if [ -n "$THUMB_PID" ]; then
+        kill "$THUMB_PID" 2>/dev/null || true
+    fi
+    rm -f -- "$THUMB_PAIRS"
+}
+trap cleanup EXIT INT TERM
+
+notify() {
+    if command -v setsid >/dev/null 2>&1; then
+        command -v notify-send >/dev/null 2>&1 && setsid notify-send -a "dwm-wallpaper-picker" "$@" >/dev/null 2>&1 &
+    else
+        command -v notify-send >/dev/null 2>&1 && notify-send -a "dwm-wallpaper-picker" "$@" &
+    fi
+}
+
+resolve_tool() {
+    if [ -x "$SCRIPT_DIR/$1" ]; then
+        printf '%s\n' "$SCRIPT_DIR/$1"
+    elif [ -x "${DWM_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dwm}/scripts/$1" ]; then
+        printf '%s\n' "${DWM_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dwm}/scripts/$1"
+    elif command -v "$1" >/dev/null 2>&1; then
+        command -v "$1"
+    fi
+}
+
+palette_script() {
+    resolve_tool dwm-wallpaper-palette.py
+}
+
+set_palette_for() {
+    local palette
+    palette=$(palette_script)
+    if [ -n "$palette" ] && [ -f "$1" ]; then
+        if command -v setsid >/dev/null 2>&1; then
+            setsid python3 "$palette" "$1" >/dev/null 2>&1 &
+        else
+            python3 "$palette" "$1" >/dev/null 2>&1 &
+        fi
+    fi
+}
+
+ipc() {
+    quickshell ipc --path "$QS_PATH" call wallpaper-picker "$@" 2>/dev/null
+}
+
+make_thumb() {
+    local src=$1 dst=$2 tmp
+    [ -s "$dst" ] && return 0
+    tmp="$dst.part.$$.jpg"
+    if [ -n "$VIPSTHUMBNAIL" ]; then
+        "$VIPSTHUMBNAIL" "$src" -s "${THUMB_W}x${THUMB_H}" -m centre -o "${tmp}[Q=85]" >/dev/null 2>&1 \
+            || rm -f -- "$tmp"
+    fi
+    if [ ! -s "$tmp" ] && [ -n "$MAGICK" ]; then
+        "$MAGICK" "$src" -auto-orient -thumbnail "${THUMB_W}x${THUMB_H}^" \
+            -gravity centre -extent "${THUMB_W}x${THUMB_H}" -quality 85 "$tmp" >/dev/null 2>&1 \
+            || rm -f -- "$tmp"
+    fi
+    if [ -s "$tmp" ]; then
+        mv -f -- "$tmp" "$dst"
+    else
+        rm -f -- "$tmp"
+    fi
+}
+
+# ── unpin: clear the selection pin and apply a random wallpaper now ──────────
+if [ "$MODE" = "unpin" ]; then
+    WALLPAPER_TOOL=$(resolve_tool dwm-settings-wallpaper)
+    if [ -f "$CONFIG_FILE" ]; then
+        if [ -n "$WALLPAPER_TOOL" ]; then
+            "$WALLPAPER_TOOL" reset >/dev/null 2>&1 || rm -f -- "$CONFIG_FILE"
+        else
+            rm -f -- "$CONFIG_FILE"
+        fi
+    fi
+    wallpaper=$(find "$WALLPAPER_DIR" -type f \
+        \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | shuf -n 1)
+    if [ -n "$wallpaper" ]; then
+        feh --bg-fill "$wallpaper"
+        set_palette_for "$wallpaper"
+        notify "Wallpaper rotation resumed" "$(basename "$wallpaper")"
+    fi
+    exit 0
+fi
+
+# ── toggle: close the picker when it is already open ─────────────────────────
+state=$(ipc status || true)
+if [ "$state" = "open" ]; then
+    ipc close
+    exit 0
+fi
+if [ "$state" != "closed" ]; then
+    notify "Quickshell is not reachable — restart the shell (SUPER+SHIFT+r) if it is running."
+    exit 1
+fi
+
+if [ ! -d "$WALLPAPER_DIR" ]; then
+    notify "Wallpaper directory not found" "$WALLPAPER_DIR"
+    exit 1
+fi
+
+rm -f -- "$SELECTION_FILE" "$DONE_FILE"
+mkdir -p "$THUMB_DIR"
+rm -f -- "$THUMB_DIR"/*.part.*.jpg 2>/dev/null || true
+
+# ── resolve the current wallpaper for preselection ───────────────────────────
+# Prefer a pinned selection from wallpaper.conf; otherwise read ~/.fehbg which
+# wallpapersSS and --unpin update.
+current=""
+if [ -f "$CONFIG_FILE" ]; then
+    current=$(sed -n 's/^path=//p' "$CONFIG_FILE" 2>/dev/null | head -n 1)
+fi
+if [ -z "$current" ] && [ -f "$HOME/.fehbg" ]; then
+    current=$(sed -n "s/.*'\\([^']*\\)'.*/\\1/p" "$HOME/.fehbg" 2>/dev/null | head -n 1)
+fi
+
+# ── fast single-pass scan: emit rows + collect missing thumbnails ────────────
+missing=$(python3 - "$WALLPAPER_DIR" "$THUMB_DIR" "$ROWS_FILE" "$THUMB_PAIRS" "$current" <<'PY'
+import hashlib
+import os
+import sys
+
+wall_dir, thumb_dir, rows_file, pairs_file, current = sys.argv[1:6]
+exts = {".jpg", ".jpeg", ".png", ".webp"}
+paths = []
+for dirpath, _, filenames in os.walk(wall_dir):
+    for name in filenames:
+        if os.path.splitext(name)[1].lower() in exts:
+            full = os.path.join(dirpath, name)
+            if "\t" not in full and "\n" not in full:
+                paths.append(full)
+paths.sort()
+
+missing = 0
+with open(rows_file, "w", encoding="utf-8", errors="surrogateescape") as rf, \
+     open(pairs_file, "wb") as pf:
+    rf.write(f"C\t{current}\n")
+    for src in paths:
+        key = hashlib.md5(os.fsencode(src)).hexdigest()
+        thumb = os.path.join(thumb_dir, f"{key}.jpg")
+        has_thumb = os.path.isfile(thumb) and os.path.getsize(thumb) > 0
+        base = os.path.basename(src)
+        label = os.path.splitext(base)[0]
+        image_col = thumb if has_thumb else src
+        rf.write(f"W\t{src}\t{label}\t{image_col}\n")
+        if not has_thumb:
+            pf.write(os.fsencode(src) + b"\0" + os.fsencode(thumb) + b"\0")
+            missing += 1
+
+print(missing)
+PY
+)
+
+# Thumbnails are generated in the background; rows already point at original
+# paths when a thumbnail is not cached yet, so the picker opens instantaneously
+# with zero QML load errors.
+if [ -s "$THUMB_PAIRS" ]; then
+    if [ "${missing:-0}" -gt 40 ]; then
+        notify "Wallpaper chooser" "Caching $missing thumbnails in the background…"
+    fi
+    VIPSTHUMBNAIL=$(command -v vipsthumbnail || true)
+    MAGICK=$(command -v magick || true)
+    JOBS=$(nproc 2>/dev/null || echo 4)
+    export VIPSTHUMBNAIL MAGICK THUMB_W THUMB_H
+    export -f make_thumb
+    xargs -0 -n2 -P "$JOBS" bash -c 'make_thumb "$1" "$2"' make_thumb <"$THUMB_PAIRS" &
+    THUMB_PID=$!
+fi
+
+# ── open the picker and wait for the selection signal ────────────────────────
+if ! ipc open "$ROWS_FILE"; then
+    notify "Failed to open wallpaper chooser"
+    exit 1
+fi
+
+deadline=$(( $(date +%s) + 3600 ))
+while [ ! -f "$DONE_FILE" ]; do
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+        exit 0
+    fi
+    sleep 0.1
+done
+
+selection=$(cat "$SELECTION_FILE" 2>/dev/null || true)
+if [ -n "$selection" ] && [ -f "$selection" ]; then
+    WALLPAPER_TOOL=$(resolve_tool dwm-settings-wallpaper)
+    if [ -n "$WALLPAPER_TOOL" ]; then
+        "$WALLPAPER_TOOL" apply "$selection" fill
+    else
+        feh --bg-fill "$selection"
+    fi
+    set_palette_for "$selection"
+fi

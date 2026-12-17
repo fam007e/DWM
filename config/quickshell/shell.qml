@@ -287,6 +287,10 @@ ShellRoot {
         desktopUpdateModel: desktopUpdateModel
     }
 
+    WallpaperPickerModel {
+        id: wallpaperPickerModel
+    }
+
     SettingsModel {
         id: settingsModel
         networkModel: networkModel
@@ -1347,6 +1351,30 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "wallpaper-picker"
+
+        function close(): void {
+            wallpaperPickerModel.close();
+        }
+
+        function open(rowsPath: string): void {
+            wallpaperPickerModel.openOnScreen(dwmState.focusedScreen(), rowsPath);
+        }
+
+        function status(): string {
+            return wallpaperPickerModel.status();
+        }
+
+        function toggle(rowsPath: string): void {
+            if (wallpaperPickerModel.visible) {
+                wallpaperPickerModel.close();
+            } else {
+                wallpaperPickerModel.openOnScreen(dwmState.focusedScreen(), rowsPath);
+            }
+        }
+    }
+
+    IpcHandler {
         target: "tray"
 
         function count(): int {
@@ -1385,6 +1413,10 @@ ShellRoot {
 
     LauncherWindow {
         launcherModel: launcherModel
+    }
+
+    WallpaperPickerWindow {
+        wallpaperPickerModel: wallpaperPickerModel
     }
 
     WebSearchWindow {

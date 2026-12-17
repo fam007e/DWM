@@ -53,7 +53,8 @@ keys = [
   { mod="SUPER",            key="w",       desc="WiFi menu",               func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call network toggle" },
   { mod="SUPER ALT",        key="w",       desc="Weather menu",            func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call weather toggle" },
   { mod="SUPER ALT",        key="c",       desc="Calendar menu",           func="spawn",       cmd="quickshell ipc --path \"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml\" call calendar toggle" },
-  { mod="SUPER CTRL",       key="w",       desc="Random wallpaper",        func="spawn",       cmd="wp=$(find ~/Pictures/Wallpapers/ -type f \\( -name '*.jpg' -o -name '*.png' -o -name '*.jpeg' -o -name '*.webp' \\) 2>/dev/null | shuf -n 1); [ -n \"$wp\" ] && feh --bg-fill \"$wp\" && python3 $HOME/.local/share/dwm/scripts/dwm-wallpaper-palette.py \"$wp\"" },
+  { mod="SUPER CTRL",       key="w",       desc="Wallpaper chooser",       func="spawn",       cmd="$HOME/.local/share/dwm/scripts/dwm-wallpaper-picker" },
+  { mod="SUPER CTRL SHIFT", key="w",       desc="Resume random wallpaper rotation", func="spawn", cmd="$HOME/.local/share/dwm/scripts/dwm-wallpaper-picker --unpin" },
   #  { mod="SUPER SHIFT",    key="w",       desc="Looking Glass",           func="spawn",       cmd="looking-glass-client -F" },
 
   # ── Media Keys ─────────────────────────────────────────────────────────────
